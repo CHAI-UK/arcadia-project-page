@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Large Language Models Extend Known Research But Do Not Create New Research Directions</title>
+<meta name="description" content="Project page for the paper: interactive maps of LLM-generated research hypotheses against human papers in six fields, the method, and the results across eight models.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Large Language Models Extend Known Research But Do Not Create New Research Directions">
+<meta property="og:description" content="Project page for the paper: interactive maps of LLM-generated research hypotheses against human papers in six fields, the method, and the results across eight models.">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --ground:#F7F8F7; --sheet:#FFFFFF; --ink:#16222A; --ink-2:#44535A; --ink-3:#69777D;
+  --rule:#D3DAD7; --rule-2:#E5EAE8;
+  --terrain:#B3C1BC; --terrain-strong:#8A9C95; --terrain-fill:rgba(125,146,138,.05);
+  --human:#A3AEB2; --pseudo:#EB6834; --pseudo-ink:#B0431A; --pseudo-wash:rgba(235,104,52,.10);
+  --s1:#2a78d6; --s3:#1baf7a; --neg:#2a78d6; --mid:#EEEDEA; --pos:#e34948;
+  --shadow:0 10px 30px -12px rgba(20,33,42,.28);
+  --f-ui:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --bar-h:52px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#0F1418; --sheet:#161D22; --ink:#E4EBEE; --ink-2:#AAB7BC; --ink-3:#7B8A90;
+    --rule:#29353C; --rule-2:#1E282E;
+    --terrain:#3A4B52; --terrain-strong:#52666E; --terrain-fill:rgba(120,150,160,.045);
+    --human:#5A6A71; --pseudo:#E8693A; --pseudo-ink:#F08C60; --pseudo-wash:rgba(232,105,58,.14);
+    --s1:#3987e5; --s3:#199e70; --neg:#3987e5; --mid:#383835; --pos:#e66767;
+    --shadow:0 10px 30px -12px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#0F1418; --sheet:#161D22; --ink:#E4EBEE; --ink-2:#AAB7BC; --ink-3:#7B8A90;
+  --rule:#29353C; --rule-2:#1E282E;
+  --terrain:#3A4B52; --terrain-strong:#52666E; --terrain-fill:rgba(120,150,160,.045);
+  --human:#5A6A71; --pseudo:#E8693A; --pseudo-ink:#F08C60; --pseudo-wash:rgba(232,105,58,.14);
+  --s1:#3987e5; --s3:#199e70; --neg:#3987e5; --mid:#383835; --pos:#e66767;
+  --shadow:0 10px 30px -12px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar-h) + 56px)}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.wrap{max-width:1320px;margin-inline:auto;padding-inline:clamp(16px,3.2vw,40px)}
+.caps{text-transform:uppercase;letter-spacing:.06em;font-weight:600;font-size:11.5px;color:var(--ink-3)}
+.mono{font-family:var(--f-mono)}
+
+/* ---------- top bar ---------- */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--ground) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.bar .wrap{display:flex;align-items:center;gap:28px;height:var(--bar-h)}
+.mark{font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap;color:var(--ink)}
+.bar nav{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none}
+.bar nav a{text-decoration:none;color:var(--ink-2);font-size:14px;white-space:nowrap;padding-block:4px}
+.bar nav a:hover{color:var(--ink)}
+.edition{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--ink-3);white-space:nowrap}
+@media (max-width:720px){.edition{display:none}.bar nav{gap:14px}}
+
+/* ---------- hero ---------- */
+.hero{padding-block:18px 10px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-bottom:6px}
+.toolbar .lbl{font-size:13px;color:var(--ink-3);font-weight:500}
+.select{position:relative;display:inline-flex;align-items:center;gap:8px}
+.select select{appearance:none;-webkit-appearance:none;font:inherit;font-size:14px;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:6px 30px 6px 10px;max-width:min(520px,78vw);cursor:pointer}
+.select::after{content:"";position:absolute;right:11px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--ink-2);border-bottom:1.5px solid var(--ink-2);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px;max-width:100%}
+.chip{font:inherit;font-size:13px;white-space:nowrap;border:1px solid var(--rule);background:var(--sheet);color:var(--ink-2);padding:5px 10px;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--ink-3);color:var(--ink)}
+.chip[aria-checked="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.chip[aria-checked="true"]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pseudo)}
+
+.plate{position:relative;height:clamp(620px,80vh,800px)}
+.mapbox{position:absolute;inset:0}
+.mapbox canvas{display:block;touch-action:manipulation}
+.cartouche{position:absolute;z-index:3;top:26px;left:0;width:min(430px,38%)}
+.cartouche h1{font-weight:700;font-size:clamp(26px,2.4vw,34px);line-height:1.16;letter-spacing:-.015em;margin:0 0 16px;text-wrap:balance}
+.authors{font-size:15.5px;margin:0}
+.authors sup{font-size:10px;color:var(--ink-3)}
+.affil{font-size:13px;color:var(--ink-3);margin:4px 0 16px}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:inherit;font-size:13px;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ink);padding:6px 12px;border-radius:4px;color:var(--ink);background:transparent;cursor:pointer}
+.btn:hover{background:var(--ink);color:var(--ground)}
+.btn.soon{border-color:var(--rule);color:var(--ink-3);cursor:not-allowed}
+.btn.soon:hover{background:transparent;color:var(--ink-3)}
+.btn small{font-family:var(--f-mono);font-weight:400;font-size:10px}
+.legend{position:absolute;z-index:3;left:0;bottom:20px;width:min(430px,38%);display:grid;gap:7px;font-size:13px;color:var(--ink-2)}
+.legend .row{display:flex;align-items:center;gap:10px}
+.legend svg{flex:none}
+.readout{margin-top:10px;padding-top:12px;border-top:1px solid var(--rule);display:grid;gap:8px}
+.readout .k{font-size:12.5px;color:var(--ink-3)}
+.wr,.wscale{display:grid;grid-template-columns:132px minmax(0,1fr) 40px;gap:10px;align-items:center}
+.wr{font-size:13px}
+.wr .wl{color:var(--ink-2)}
+.wr .wv{font-family:var(--f-mono);font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.wscale{font-size:11px;color:var(--ink-3);margin-top:-2px}
+.wscale .ax{display:flex;justify-content:space-between}
+.dbar{position:relative;display:block;height:10px;background:var(--rule-2);border-radius:2px}
+.dbar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--ink-3)}
+.dbar i{position:absolute;top:0;bottom:0;border-radius:2px}
+.dbar i.lo{background:var(--neg)}
+.dbar i.hi{background:var(--pos)}
+.stamp{position:absolute;z-index:3;right:0;bottom:14px;font-family:var(--f-mono);font-size:11px;color:var(--ink-3)}
+.hint{position:absolute;z-index:3;right:0;top:12px;font-size:12.5px;color:var(--ink-3)}
+.hero-foot{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between;margin-top:10px}
+.hero-foot p{margin:0;font-size:13px;color:var(--ink-3);max-width:76ch}
+details.tableview{width:100%}
+details.tableview summary{cursor:pointer;font-size:13.5px;color:var(--ink-2);padding:6px 0;list-style:none;display:inline-flex;gap:8px;align-items:center}
+details.tableview summary::-webkit-details-marker{display:none}
+details.tableview summary::before{content:"+";font-family:var(--f-mono);width:16px;height:16px;border:1px solid var(--rule);border-radius:3px;display:inline-grid;place-items:center;font-size:12px}
+details.tableview[open] summary::before{content:"–"}
+.tnote{font-size:12.5px;color:var(--ink-3);margin:4px 0 8px}
+.table-wrap{overflow-x:auto;max-height:440px;overflow-y:auto;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:860px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule-2);text-align:left;vertical-align:middle}
+th{position:sticky;top:0;background:var(--sheet);font-weight:600;font-size:12.5px;color:var(--ink-2);z-index:1}
+th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+th button[aria-sort="ascending"]::after{content:" ↑"} th button[aria-sort="descending"]::after{content:" ↓"}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+th.sc{width:160px}
+td.sc{white-space:nowrap}
+.scell{display:grid;grid-template-columns:46px 88px;gap:10px;align-items:center}
+.scell .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.on{background:var(--pseudo-wash)}
+
+@media (max-width:860px){
+  .plate{height:auto;display:flex;flex-direction:column}
+  .cartouche{position:relative;inset:auto;width:auto;margin-top:8px}
+  .mapbox{position:relative;inset:auto;height:420px;margin-top:8px}
+  .legend{position:relative;inset:auto;width:auto;margin:6px 0 8px}
+  .stamp{position:relative;inset:auto;margin-bottom:6px}
+  .hint{display:none}
+}
+
+/* ---------- sections ---------- */
+section.block{padding-block:64px 20px}
+.kicker{font-size:13px;font-weight:600;color:var(--ink-3);margin:0 0 8px}
+h2{font-weight:600;font-size:clamp(24px,2.6vw,34px);line-height:1.15;letter-spacing:-.01em;margin:0;max-width:26ch;text-wrap:balance}
+.lede{font-size:16.5px;line-height:1.65;color:var(--ink-2);max-width:68ch;margin:12px 0 0}
+
+/* abstract + scale of the study */
+.abstract-text{max-width:80ch}
+.abstract-text p{font-size:16.5px;line-height:1.72;margin:16px 0 0;text-align:justify;hyphens:auto}
+@media (max-width:700px){.abstract-text p{text-align:left}}
+.scale{margin-top:44px}
+.scale h3{margin:0 0 12px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:20px 24px;margin:0;padding:0}
+.stats > div{display:flex;flex-direction:column-reverse;justify-content:flex-end;border-top:2px solid var(--ink);padding-top:10px}
+.stats dd{margin:0;font-size:clamp(22px,2.1vw,30px);font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.1}
+.stats dt{font-size:13px;color:var(--ink-3);margin-top:6px}
+
+/* method / scrolly */
+.scrolly{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:56px;margin-top:32px}
+.figure-sticky{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--bar-h) + 12px);height:calc(100vh - var(--bar-h) - 32px);max-height:760px;min-height:460px;align-self:start;background:var(--ground)}
+.figframe{position:relative;height:100%;display:flex;flex-direction:column}
+.figframe .mapbox{position:relative;flex:1;inset:auto}
+.figcap{padding:10px 0 4px;font-size:13.5px;line-height:1.5;color:var(--ink-2);min-height:62px;max-width:72ch}
+.figcap b{color:var(--ink);font-weight:600}
+.steps{list-style:none;margin:0;padding:0}
+.step{min-height:74vh;display:flex;flex-direction:column;justify-content:center;padding-block:6vh}
+.step:first-child{min-height:56vh;justify-content:flex-start;padding-top:2vh}
+.step .num-tag{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:10px}
+.step .num-tag::after{content:"";flex:1;height:1px;background:var(--rule)}
+.step h3{font-size:21px;font-weight:600;line-height:1.25;margin:12px 0 10px;color:var(--ink-3);text-wrap:balance;transition:color .2s}
+.step p{font-size:16px;line-height:1.65;margin:0;max-width:48ch;color:var(--ink-2)}
+.step .detail{margin-top:12px;font-family:var(--f-mono);font-size:12px;color:var(--ink-3)}
+.step.is-active h3,.step.is-active p,.step.is-active .num-tag{color:var(--ink)}
+.step.is-active .num-tag::after{background:var(--ink)}
+.formula{font-family:var(--f-mono);font-size:13.5px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:8px 12px;margin-top:12px;display:inline-block}
+@media (max-width:900px){
+  .scrolly{grid-template-columns:1fr;gap:0}
+  .figure-sticky{height:56vh;min-height:360px;z-index:5;top:calc(env(safe-area-inset-top,0px) + var(--bar-h) + 6px)}
+  .step{min-height:64vh}
+  .step .inner{background:color-mix(in srgb,var(--ground) 94%,transparent);padding:12px 0}
+}
+
+/* findings */
+.filters{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--bar-h));z-index:8;background:var(--ground);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding-block:12px;border-bottom:1px solid var(--rule);margin-top:28px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--ink);padding:7px 12px;cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.filters .note{font-size:13px;color:var(--ink-3)}
+.serieskey{display:flex;gap:16px;font-size:13px;color:var(--ink-2);margin-left:auto}
+.serieskey span{display:inline-flex;align-items:center;gap:6px}
+.fig{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:48px;padding-block:44px;border-bottom:1px solid var(--rule)}
+.fig .meta .fignum{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);display:flex;gap:10px;align-items:center}
+.fig .meta .fignum b{color:var(--ink);font-weight:500}
+.fig h3{font-size:20px;font-weight:600;line-height:1.25;margin:10px 0 10px;text-wrap:balance}
+.fig .meta p{font-size:15px;line-height:1.6;color:var(--ink-2);margin:0 0 10px}
+.ph{font-family:var(--f-mono);font-size:11px;color:var(--ink-3);border:1px dashed var(--rule);border-radius:3px;padding:2px 6px;display:inline-block}
+.chart{min-width:0}
+.chart svg{display:block;overflow:visible}
+.chart text{font-family:var(--f-ui)}
+.panel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 28px}
+@media (max-width:900px){.fig{grid-template-columns:1fr;gap:18px}.panel-grid{grid-template-columns:1fr}.serieskey{margin-left:0}}
+
+.heat-wrap{overflow-x:auto}
+.heat{display:grid;grid-template-columns:minmax(150px,1.6fr) repeat(6,minmax(54px,1fr)) 14px minmax(62px,1fr);gap:3px;min-width:640px;font-size:13px}
+.heat .h{font-size:12px;color:var(--ink-2);display:flex;align-items:flex-end;padding:0 4px 4px;line-height:1.2}
+.heat .h.pool{font-weight:600;color:var(--ink)}
+.heat .rl{display:flex;align-items:center;padding-right:6px;color:var(--ink)}
+.heat .cell{height:36px;border:0;border-radius:3px;font-family:var(--f-mono);font-size:12.5px;cursor:default;display:grid;place-items:center}
+.heat .cell:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.divkey{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12px;color:var(--ink-3);flex-wrap:wrap}
+.divkey .bar-g{width:200px;height:10px;border-radius:2px;background:linear-gradient(90deg,var(--neg),var(--mid),var(--pos))}
+.multiples-head{margin-top:44px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.multiples-head h4{margin:0;font-size:16px;font-weight:600}
+.multiples-head p{margin:0;font-size:13px;color:var(--ink-3)}
+.multiples{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 16px;margin-top:14px}
+.mini{margin:0}
+.mini .mapbox{position:relative;inset:auto;aspect-ratio:4/3;max-width:100%}
+.mini figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0 0;border-top:1px solid var(--rule);font-size:13px}
+.mini figcaption b{font-family:var(--f-mono);font-weight:500}
+@media (max-width:900px){.multiples{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* conclusion & cite */
+.takeaways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:34px;border-top:2px solid var(--ink)}
+.takeaways article{padding:18px 22px 6px 0}
+.takeaways article+article{padding-left:22px;border-left:1px solid var(--rule)}
+.takeaways h3{font-size:18px;font-weight:600;margin:8px 0;line-height:1.25}
+.takeaways p{font-size:15px;line-height:1.6;color:var(--ink-2);margin:0}
+@media (max-width:900px){.takeaways{grid-template-columns:1fr}.takeaways article+article{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
+.cite{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin-top:22px}
+.cite pre{margin:0;overflow-x:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:16px 18px;font-family:var(--f-mono);font-size:12.5px;line-height:1.6}
+footer{margin-top:72px;border-top:1px solid var(--rule);padding-block:24px 48px;font-size:13px;color:var(--ink-3)}
+footer p{margin:0 0 6px;max-width:90ch}
+
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--ink-3);pointer-events:none;z-index:2}
+.plate.is-loading .mapbox,.figframe.is-loading .mapbox,.multiples.is-loading{opacity:.45;transition:opacity .2s}
+.figctl{display:flex;flex-wrap:wrap;gap:8px 16px;padding-bottom:6px}
+.figctl .select select{font-size:13px;max-width:min(360px,70vw)}
+.multiples-head .select select{font-size:13px}
+.heat .h small{display:block;font-size:11px;color:var(--ink-3);font-weight:400}
+/* hover card + tip */
+.card{position:fixed;z-index:60;left:0;top:0;width:min(392px,calc(100vw - 24px));max-height:min(82vh,660px);overflow:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:6px;box-shadow:var(--shadow);padding:16px 16px 12px;pointer-events:none;font-size:13px}
+.card.pinned{pointer-events:auto}
+.card .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card .eyebrow{font-size:12px;color:var(--ink-3);font-weight:500;display:flex;align-items:center;gap:7px}
+.card .eyebrow.p::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--pseudo)}
+.card .close{all:unset;cursor:pointer;font-family:var(--f-mono);font-size:12px;color:var(--ink-3);padding:0 2px;display:none}
+.card.pinned .close{display:inline}
+.card h4{font-size:15.5px;line-height:1.35;font-weight:600;margin:7px 0 7px}
+.card .abs{font-size:13px;line-height:1.55;color:var(--ink-2);margin:0;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.card.pinned .abs{display:block}
+.card .scores{display:grid;gap:9px;margin-top:12px;padding-top:11px;border-top:1px solid var(--rule)}
+.card .srow{display:grid;grid-template-columns:minmax(0,1fr) 128px;column-gap:12px;align-items:center}
+.card .srow .lab{font-size:12px;color:var(--ink-2);line-height:1.3}
+.card .srow .lab b{font-family:var(--f-mono);font-weight:500;font-size:14px;color:var(--ink);margin-right:6px}
+.card .srow .lab span{display:block;color:var(--ink-3);font-size:11.5px}
+.card .dirrow{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--rule)}
+.card .dirrow p{margin:0;font-size:12px;color:var(--ink-2);line-height:1.4}
+.card .nn{margin-top:10px;padding-top:9px;border-top:1px solid var(--rule);font-size:12px;color:var(--ink-3)}
+.card .nn i{font-style:normal;color:var(--ink-2);font-size:12.5px}
+.card .foot{margin-top:9px;font-family:var(--f-mono);font-size:10.5px;color:var(--ink-3);display:flex;justify-content:space-between;gap:8px}
+.card.docked{left:12px!important;right:12px;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;max-height:58vh}
+.tip{position:fixed;z-index:61;left:0;top:0;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;box-shadow:var(--shadow);padding:8px 10px;font-size:12px;pointer-events:none;max-width:260px}
+.tip b{font-family:var(--f-mono);font-size:15px;font-weight:500;display:block}
+.tip span{display:block;color:var(--ink-2)}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <nav aria-label="Sections">
+      <a href="#explore">Explore</a><a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#findings">Findings</a><a href="#conclusion">Conclusion</a><a href="#cite">Cite</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ======================= HERO: the atlas plate ======================= -->
+  <section class="hero wrap" aria-label="Title and interactive topic map">
+    <div class="toolbar" id="explore">
+      <label class="select"><span class="caps lbl">Topic</span>
+        <select id="topicSel" aria-label="Topic"></select>
+      </label>
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;max-width:100%">
+        <span class="caps lbl" id="modelLbl">Model</span>
+        <div class="chips" id="modelChips" role="radiogroup" aria-labelledby="modelLbl"></div>
+      </div>
+    </div>
+
+    <div class="plate" id="plate">
+      <div class="cartouche" id="cartouche">
+        <h1>Large Language Models Extend Known Research But Do Not Create New Research Directions</h1>
+        <p class="authors">Zhihua Liu<sup>*</sup>, Kurt Butler<sup>*</sup>, Damian Machlanski<sup>*</sup>, Danilo Bueno, Sotirios A. Tsaftaris</p>
+        <p class="affil"><sup>*</sup>Equal contribution</p>
+        <div class="links">
+          <a class="btn" href="https://arxiv.org/abs/2610.17439" target="_blank" rel="noopener">Paper · arXiv</a>
+          <a class="btn soon" aria-disabled="true" title="Link to be added">Code <small>soon</small></a>
+          <a class="btn" href="#cite">Cite</a>
+        </div>
+      </div>
+      <div class="mapbox" id="heroBox" role="img" aria-label="t-SNE map of one research topic: grey human papers, crosshairs for the 20 focal papers, orange points for 50 LLM-generated hypotheses. Use the table below the map for keyboard access."></div>
+      <div class="legend" id="heroLegend">
+        <div class="row"><svg width="18" height="12" aria-hidden="true"><circle cx="9" cy="6" r="2" style="fill:var(--human)"/></svg><span id="lgHumans">Human papers</span></div>
+        <div class="row"><svg width="18" height="12" aria-hidden="true"><path d="M1 9 C5 2, 12 2, 17 8" style="fill:none;stroke:var(--terrain-strong)"/><path d="M4 10 C7 6, 11 6, 14 9" style="fill:none;stroke:var(--terrain)"/></svg><span>Contours: where human papers are dense</span></div>
+        <div class="row"><svg width="18" height="16" aria-hidden="true"><circle cx="9" cy="8" r="4.5" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><path d="M9 0v4M9 12v4M1 8h4M13 8h4" style="stroke:var(--ink);stroke-width:1.4"/></svg><span>Focal papers shown to the model (20)</span></div>
+        <div class="row"><svg width="18" height="12" aria-hidden="true"><circle cx="9" cy="6" r="4" style="fill:var(--pseudo);stroke:var(--sheet);stroke-width:1.5"/></svg><span id="lgPseudo">Hypotheses written by the model (50)</span></div>
+        <div class="readout" id="heroReadout"></div>
+      </div>
+      <div class="hint">Hover an orange point · click to pin</div>
+      <div class="loading" id="heroLoading">Loading map…</div>
+    </div>
+
+    <div class="hero-foot">
+      <p>The map is a 2-D t-SNE view of SPECTER2 embeddings, and its axes have no units. Scores are measured in the full 768-dimensional space, so two points can look close on the map and still be far apart in the embedding.</p>
+      <details class="tableview" id="tableview">
+        <summary id="tableSummary">Show the 50 hypotheses as a table</summary>
+        <p class="tnote">Each bar shows where a hypothesis sits among the 1,000 comparator papers. The centre line is the median comparator; red bars are higher, blue bars are lower.</p>
+        <div class="table-wrap">
+          <table id="pseudoTable">
+            <thead><tr>
+              <th class="n"><button data-k="j" aria-sort="ascending">#</button></th>
+              <th><button data-k="title">Hypothesis title</button></th>
+              <th class="sc"><button data-k="dtc">DTC</button></th>
+              <th class="sc"><button data-k="dns">DNS</button></th>
+              <th class="sc"><button data-k="ons">ONS</button></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ======================= ABSTRACT ======================= -->
+  <section class="block wrap" id="abstract">
+    <div class="abstract-text">
+      <h2>Abstract</h2>
+      <p>Autonomous research systems promise to accelerate scientific discovery by using large language models (LLMs) to generate research hypotheses at scale. Recent studies report that human reviewers often rate LLM-generated ideas as more novel than those from human experts (Si et al., 2025; 2026; Jiang, 2026), suggesting that AI may already be a source of original ideas. Yet an idea can be novel in different ways: it can push an existing line of inquiry further, or it can open a new one. Whether LLMs can do the latter remains unclear (Bao et al., 2026). Can LLMs reveal new research directions, or are they confined to extending those science has already established?</p>
+      <p>To separate these two kinds of novelty, we measure each hypothesis along two dimensions: <em>distance</em>, how far it lies from existing work, and <em>direction</em>, whether it opens lines of inquiry beyond those already present. We represent scientific papers in a shared embedding space using a pretrained scientific-paper embedding model (Singh et al., 2023). Within this space, we embed 26.9 million human-authored papers across 1,325 research topics in six natural-science fields and 530,000 LLM-generated hypotheses from eight models. Distance is measured using existing metrics (Tang et al., 2026). To quantify direction, we introduce the orthogonal novelty score (ONS).</p>
+      <p>LLMs consistently generate ideas more distant from existing work than human-authored papers, up to 16% further when the LLM is given the papers farthest from the centre of the topic. However, LLM hypotheses have a 9–16% lower median ONS than human-authored papers from the same topic. Thus, LLMs move further from what is already known, but remain within established directions. Across models, fields, context-selection strategies, feedback loops and LLM personas, the overall pattern is robust: LLMs extend existing research but do not open new directions as reliably as human-authored papers.</p>
+    </div>
+    <div class="scale">
+      <h3>Scale of the study</h3>
+      <dl class="stats">
+        <div><dt>Fields</dt><dd>6</dd></div>
+        <div><dt>Subfields</dt><dd>86</dd></div>
+        <div><dt>Research topics</dt><dd>1,325</dd></div>
+        <div><dt>Human papers</dt><dd>26.9 M</dd></div>
+        <div><dt>LLMs</dt><dd>8</dd></div>
+        <div><dt>Generated hypotheses</dt><dd>530,000</dd></div>
+        <div><dt>Corpus, 2005–2026</dt><dd>OpenAlex</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ======================= METHOD (scrollytelling) ======================= -->
+  <section class="block wrap" id="method">
+    <p class="caps kicker">Method</p>
+    <h2>From twenty papers to one comparison</h2>
+    <p class="lede">The same recipe runs once for every topic. Pick a topic and a model, then scroll: the figure on the left follows the step you are reading.</p>
+    <div class="scrolly">
+      <div class="figure-sticky">
+        <div class="figframe">
+          <div class="figctl">
+            <label class="select"><span class="lbl">Topic</span><select id="mTopic" aria-label="Topic for the method walkthrough"></select></label>
+            <label class="select"><span class="lbl">Model</span><select id="mModel" aria-label="Model for the method walkthrough"></select></label>
+          </div>
+          <div class="mapbox" id="methodBox" role="img" aria-label="Figure that follows the method steps"></div>
+          <div class="figcap" id="methodCap" aria-live="polite"></div>
+        </div>
+      </div>
+      <ol class="steps" id="steps">
+        <li class="step" data-step="0"><div class="inner">
+          <div class="num-tag">Step 1 of 7</div>
+          <h3>Embed every paper in a topic</h3>
+          <p>A topic is a set of human papers from OpenAlex. We embed each title and abstract with SPECTER2. The figure is a 2-D t-SNE view of that space: papers about similar things sit close together.</p>
+          <div class="detail">SPECTER2 · 768-d · input: title [SEP] abstract</div>
+        </div></li>
+        <li class="step" data-step="1"><div class="inner">
+          <div class="num-tag">Step 2 of 7</div>
+          <h3>Show the model twenty focal papers</h3>
+          <p>We draw 20 papers at random and give their titles and abstracts to the LLM. These are the only papers it sees. Every model gets the same 20.</p>
+          <div class="detail">20 focal papers · random draw · same set for all 8 models</div>
+        </div></li>
+        <li class="step" data-step="2"><div class="inner">
+          <div class="num-tag">Step 3 of 7</div>
+          <h3>Ask for fifty new hypotheses</h3>
+          <p>The model writes 50 new papers, each a title and an abstract, in batches of ten. We embed them in the same space as the human papers.</p>
+          <div class="detail">50 per topic × 1,325 topics × 8 models = 530,000</div>
+        </div></li>
+        <li class="step" data-step="3"><div class="inner">
+          <div class="num-tag">Step 4 of 7</div>
+          <h3>Set aside comparators and reference papers</h3>
+          <p>From the papers the model never saw, we hold out 1,000 <em>comparator</em> papers. From the rest we draw 200 <em>reference</em> papers, which define the topic's established directions.</p>
+          <div class="detail">1,000 comparators (rings) · 200 reference (squares) · disjoint from the focal set</div>
+        </div></li>
+        <li class="step" data-step="4"><div class="inner">
+          <div class="num-tag">Step 5 of 7</div>
+          <h3>Distance: how far from existing work?</h3>
+          <p>Two existing metrics: distance to the topic centroid (DTC) and distance to the nearest human paper (DNS). The lines on the map only point; the distances are measured in the 768-d space.</p>
+          <div class="formula">DTC = ‖p − c‖ &nbsp;·&nbsp; DNS = min<sub>i</sub> ‖p − p<sub>i</sub>‖</div>
+        </div></li>
+        <li class="step" data-step="5"><div class="inner">
+          <div class="num-tag">Step 6 of 7</div>
+          <h3>Direction: does it point somewhere new?</h3>
+          <p>A PCA of the 200 reference papers gives 199 directions. Each paper's offset from the reference centre splits into a part inside those directions (→) and a part outside them (↑). ONS is the outside share: 0 means fully inside, 1 means fully new.</p>
+          <div class="formula">ONS = ‖p<sub>⊥</sub>‖² / ‖p − c<sub>R</sub>‖² = sin² θ</div>
+        </div></li>
+        <li class="step" data-step="6"><div class="inner">
+          <div class="num-tag">Step 7 of 7</div>
+          <h3>Compare with a win rate</h3>
+          <p>For each metric, the win rate is the chance that a random hypothesis scores higher than a random comparator paper. 0.5 means no difference. We pool topic-level win rates within each field, then across fields.</p>
+          <div class="detail">win rate = P(hypothesis &gt; comparator), ties count ½</div>
+        </div></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ======================= FINDINGS ======================= -->
+  <section class="block wrap" id="findings">
+    <p class="caps kicker">Findings</p>
+    <h2>Further from what is known, but along the same directions</h2>
+    <p class="lede">The numbers behind Figures 2–6 of the paper. Each point is a median over topics with a 95% bootstrap confidence interval; ONS uses an untruncated PCA of 200 reference papers per topic.</p>
+
+    <div class="filters" role="group" aria-label="Metric shown in all findings">
+      <div class="seg" id="metricSeg">
+        <button type="button" data-m="ons" aria-pressed="true">Direction · ONS</button>
+        <button type="button" data-m="dns" aria-pressed="false">Nearest seed · DNS</button>
+        <button type="button" data-m="dtc" aria-pressed="false">Centroid · DTC</button>
+      </div>
+      <span class="note">Win rate P(hypothesis &gt; comparator). Dashed line: 0.5, no difference.</span>
+    </div>
+
+    <div class="fig" id="fig2">
+      <div class="meta">
+        <div class="fignum"><b>Fig. 2</b> Field scale · 8 models · 1,325 topics</div>
+        <h3>Generated hypotheses open fewer new directions, in every field and model</h3>
+        <p>Each cell is the median topic-level win rate for one model in one field, balanced across the field's subfields. Pooled is the median of the six field medians. Blue: hypotheses score lower than comparator papers; red: higher. Hover a cell for its 95% CI.</p>
+      </div>
+      <div class="chart">
+        <div class="heat-wrap"><div class="heat" id="heat" role="table" aria-label="Win rate by model and field"></div></div>
+        <div class="divkey"><span>0.2</span><span class="bar-g" aria-hidden="true"></span><span>0.8</span><span>· lower than comparators ← 0.5 → higher</span></div>
+      </div>
+    </div>
+    <div class="multiples-head">
+      <div><h4>One topic, eight models</h4>
+      <p>Same topic, same 20 focal papers, one shared map. Hover any orange point.</p></div>
+      <label class="select"><span class="lbl">Topic</span><select id="multTopic" aria-label="Topic for the eight-model comparison"></select></label>
+    </div>
+    <div class="multiples" id="multiples"></div>
+
+    <div class="fig" id="fig3" style="margin-top:28px;border-top:1px solid var(--rule)">
+      <div class="meta">
+        <div class="fignum"><b>Fig. 3</b> Focal count · 86 topics</div>
+        <h3>Showing the model more papers does not change the picture</h3>
+        <p>N = 5 to 100 focal papers in the prompt. Gemini-3.1-Flash-Lite and GPT-5.4-Nano on 86 topics, the largest in each subfield. Pooled as the median of the six field medians.</p>
+      </div>
+      <div class="chart" id="chart3"></div>
+    </div>
+
+    <div class="fig" id="fig4">
+      <div class="meta">
+        <div class="fignum"><b>Fig. 4</b> Focal selection · 86 topics</div>
+        <h3>Distant focal papers push hypotheses outward, not into new directions</h3>
+        <p>The 20 focal papers are the closest to the topic centroid (narrow), a random draw, or the farthest from it (distant).</p>
+      </div>
+      <div class="chart" id="chart4"></div>
+    </div>
+
+    <div class="fig" id="fig5">
+      <div class="meta">
+        <div class="fignum"><b>Fig. 5</b> Ideator–judge feedback · 5 turns</div>
+        <h3>LLM feedback changes hypotheses without opening new directions</h3>
+        <p>An ideator writes 20 hypotheses from 50 focal papers, a judge critiques the batch, and the ideator writes again, for five turns. Each series is named by its ideator; the other model is the judge.</p>
+      </div>
+      <div class="chart" id="chart5"></div>
+    </div>
+
+    <div class="fig" id="fig6">
+      <div class="meta">
+        <div class="fignum"><b>Fig. 6</b> Personas · 4 settings × 5 turns</div>
+        <h3>Personas move hypotheses but do not lift direction above comparators</h3>
+        <p>A conservative or radical persona is given to either the ideator or the judge.</p>
+      </div>
+      <div class="chart"><div class="panel-grid" id="chart6"></div></div>
+    </div>
+  </section>
+
+  <!-- ======================= CONCLUSION ======================= -->
+  <section class="block wrap" id="conclusion">
+    <p class="caps kicker">Conclusion</p>
+    <h2>LLMs extend known research; they rarely open new directions</h2>
+    <div class="takeaways">
+      <article><p class="caps tag">Distance</p><h3>Further from existing papers</h3><p>Hypotheses sit further from their nearest human paper than comparator papers do, and further still when the model reads distant papers.</p></article>
+      <article><p class="caps tag">Direction</p><h3>Inside the established directions</h3><p>Their offset from the topic points along directions that the reference papers already span: a lower ONS than human papers, in every field and model.</p></article>
+      <article><p class="caps tag">Robustness</p><h3>Hard to move off-axis</h3><p>More context, distant context, feedback loops and personas all move hypotheses around; none reliably raises ONS above human papers.</p></article>
+    </div>
+  </section>
+
+  <section class="block wrap" id="cite">
+    <p class="caps kicker">Cite</p>
+    <h2>BibTeX</h2>
+    <div class="cite">
+      <pre id="bib">@misc{liu2026largelanguagemodelsextend,
+      title={Large Language Models Extend Known Research But Do Not Create New Research Directions},
+      author={Zhihua Liu and Kurt Butler and Damian Machlanski and Danilo Bueno and Sotirios A. Tsaftaris},
+      year={2026},
+      eprint={2610.17439},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2610.17439},
+}</pre>
+      <button class="btn" type="button" id="copyBib">Copy</button>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Maps: for each field's largest topic, one openTSNE layout (perplexity 30, seed 42) of 3,220 human papers (2,000 random, the 1,000 comparators, the 200 reference papers and the 20 focal papers) together with the 50 hypotheses from each of the eight models. Scores: DTC, DNS and ONS from the untruncated-PCA runs with 200 reference papers. Findings: the estimates behind Figures 2–6.</p>
+</footer>
+
+<div class="card" id="card" role="dialog" aria-label="Paper details" hidden></div>
+<div class="tip" id="tip" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+(() => {
+'use strict';
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, e = document) => e.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const fmtInt = n => n.toLocaleString('en-GB');
+
+/* ---------------- theme tokens for canvas ---------------- */
+let C = {};
+function readTokens(){
+  const cs = getComputedStyle(document.documentElement);
+  const g = n => cs.getPropertyValue(n).trim();
+  C = {ground:g('--ground'),sheet:g('--sheet'),ink:g('--ink'),ink2:g('--ink-2'),ink3:g('--ink-3'),rule:g('--rule'),terrain:g('--terrain'),terrainStrong:g('--terrain-strong'),terrainFill:g('--terrain-fill'),human:g('--human'),pseudo:g('--pseudo'),pseudoInk:g('--pseudo-ink'),s1:g('--s1'),s3:g('--s3'),neg:g('--neg'),mid:g('--mid'),pos:g('--pos')};
+}
+readTokens();
+
+/* ---------------- study facts ---------------- */
+const MODELS = [
+  {key:'gemini-3.1-flash-lite', name:'Gemini-3.1-Flash-Lite'},
+  {key:'gemini-3.8-flash',      name:'Gemini-3.8-Flash'},
+  {key:'gpt-5.4-nano',          name:'GPT-5.4-Nano'},
+  {key:'gpt-5.4',               name:'GPT-5.4'},
+  {key:'qwen3.5-9b',            name:'Qwen3.5-9B'},
+  {key:'qwen3.5-35b-a3b',       name:'Qwen3.5-35B-A3B'},
+  {key:'deepseek-v4-flash',     name:'DeepSeek-V4-Flash'},
+  {key:'deepseek-v4-pro',       name:'DeepSeek-V4-Pro'},
+];
+const MODEL_BY_KEY = Object.fromEntries(MODELS.map(m => [m.key, m]));
+const METRIC_LABEL = {ons:'ONS', dns:'DNS', dtc:'DTC'};
+const DEFAULT_TOPIC = 'chem';
+const DOM_N = 600;
+
+/* ---------------- data ---------------- */
+function bis(a,v){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<v)lo=m+1;else hi=m;}return lo;}
+function bisR(a,v){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<=v)lo=m+1;else hi=m;}return lo;}
+function rankIn(sorted,v){const a=bis(sorted,v),b=bisR(sorted,v);return (a+.5*(b-a))/sorted.length;}
+
+function fetchJSON(path){ return fetch(path).then(r => { if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); }); }
+const CACHE = {};
+function loadTopic(id){ if (!CACHE[id]) CACHE[id] = fetchJSON(`data/topic_${id}.json`).then(prepTopic); return CACHE[id]; }
+
+const ROLE = ['ctx','comp','ref','focal','nn'];
+function prepTopic(raw){
+  const T = {raw, id:raw.id, n:raw.n, name:raw.name, field:raw.field, k:raw.pca_components, pseudo:{}};
+  const H = raw.humans;
+  T.humans = H.x.map((x,i) => { const role = ROLE[H.role[i]];
+    return {i, x, y:H.y[i], role, kind:(role==='ctx'||role==='nn') ? 'human' : role, title:H.title[i], abstract:H.abstract[i], topic:T}; });
+  const c = raw.comp;
+  T.comps = c.h.map((hi,j) => { const h = T.humans[hi], th = Math.asin(Math.sqrt(c.ons[j]));
+    return Object.assign(h, {ons:c.ons[j], dtc:c.dtc[j], dns:c.dns[j], r:c.r[j], nn:c.nn[j], th, par:c.r[j]*Math.cos(th), perp:c.r[j]*Math.sin(th)}); });
+  T.grey = T.humans.filter(h => h.role !== 'nn');
+  T.focal = T.humans.filter(h => h.role === 'focal');
+  T.refs = T.humans.filter(h => h.role === 'ref');
+  let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
+  const ext = (x,y) => { if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; };
+  T.grey.forEach(h => ext(h.x,h.y));
+  for (const k in raw.models){ const m=raw.models[k]; m.x.forEach((x,i) => ext(x,m.y[i])); }
+  const span = Math.max(x1-x0, y1-y0)*1.03, mx=(x0+x1)/2, my=(y0+y1)/2;
+  T.norm = p => { p.nx=(p.x-mx)/span*DOM_N+DOM_N/2; p.ny=(p.y-my)/span*DOM_N+DOM_N/2; return p; };
+  T.humans.forEach(T.norm);
+  T.hc = T.norm({x:raw.centroid[0], y:raw.centroid[1]});
+  T.fc = T.norm({x:d3.mean(T.focal,h=>h.x), y:d3.mean(T.focal,h=>h.y)});
+  const sorted = key => T.comps.map(c => c[key]).sort((a,b) => a-b);
+  T.sorted = {dtc:sorted('dtc'), dns:sorted('dns'), ons:sorted('ons')};
+  const ths = sorted('th');
+  let rmax = d3.max(T.comps, c => c.r); for (const k in raw.models) rmax = Math.max(rmax, d3.max(raw.models[k].r));
+  T.stats = {th25:d3.quantile(ths,.25), th75:d3.quantile(ths,.75), thMed:d3.quantile(ths,.5), rmax:rmax*1.04};
+  T.hist = {};
+  for (const key of ['dtc','dns','ons']){
+    const s=T.sorted[key], lo=d3.quantile(s,.005), hi=d3.quantile(s,.995), pad=(hi-lo)*.08, a=lo-pad, b=hi+pad, nb=26;
+    const bins=new Array(nb).fill(0); for (const v of s){ const i=Math.floor((v-a)/(b-a)*nb); if(i>=0&&i<nb) bins[i]++; }
+    T.hist[key] = {bins, x0:a, x1:b};
+  }
+  T.contours = d3.contourDensity().x(d=>d.nx).y(d=>d.ny).size([DOM_N,DOM_N]).cellSize(3).bandwidth(10).thresholds(14)(T.grey);
+  return T;
+}
+function getPseudo(T, m){
+  if (T.pseudo[m.key]) return T.pseudo[m.key];
+  const d = T.raw.models[m.key];
+  const items = d.x.map((x,j) => { const th = Math.asin(Math.sqrt(d.ons[j]));
+    return T.norm({x, y:d.y[j], kind:'pseudo', j, model:m, topic:T, title:d.title[j], abstract:d.abstract[j], ons:d.ons[j], dtc:d.dtc[j], dns:d.dns[j], r:d.r[j], nn:d.nn[j], th, par:d.r[j]*Math.cos(th), perp:d.r[j]*Math.sin(th)}); });
+  return (T.pseudo[m.key] = {items, win:d.win});
+}
+const topicLabel = t => `${t.field} › ${t.name}`;
+
+/* ---------------- hover card ---------------- */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function sv(tag, attrs){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+function el(tag, cls, text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+
+function histSvg(T, key, v, color){
+  const H=T.hist[key], w=128, h=26, s=sv('svg',{viewBox:`0 0 ${w} ${h}`,width:w,height:h,'aria-hidden':'true'});
+  const max=Math.max(...H.bins), bw=w/H.bins.length;
+  H.bins.forEach((c,i)=>{const bh=c/max*(h-7);s.append(sv('rect',{x:i*bw+.5,y:h-2-bh,width:Math.max(.5,bw-1),height:bh,style:'fill:var(--human)'}));});
+  s.append(sv('line',{x1:0,x2:w,y1:h-1.5,y2:h-1.5,style:'stroke:var(--rule)'}));
+  const xv=clamp((v-H.x0)/(H.x1-H.x0),0,1)*w;
+  s.append(sv('line',{x1:xv,x2:xv,y1:1,y2:h-1,style:`stroke:${color};stroke-width:2.2`}));
+  return s;
+}
+function dirGlyph(T, item, color){
+  const w=112,h=84,ox=10,oy=h-12,R=66, s=sv('svg',{viewBox:`0 0 ${w} ${h}`,width:w,height:h,'aria-hidden':'true'});
+  const P=(a,rad)=>[ox+Math.cos(a)*rad, oy-Math.sin(a)*rad];
+  const [w1x,w1y]=P(T.stats.th25,R), [w2x,w2y]=P(T.stats.th75,R);
+  s.append(sv('path',{d:`M${ox},${oy} L${w1x},${w1y} A${R},${R} 0 0 0 ${w2x},${w2y} Z`,style:'fill:var(--human);fill-opacity:.38'}));
+  s.append(sv('path',{d:`M${ox+R},${oy} A${R},${R} 0 0 0 ${ox},${oy-R}`,style:'fill:none;stroke:var(--rule)'}));
+  s.append(sv('line',{x1:ox,y1:oy,x2:ox+R+14,y2:oy,style:'stroke:var(--ink-3)'}));
+  s.append(sv('line',{x1:ox,y1:oy,x2:ox,y2:oy-R-6,style:'stroke:var(--rule)'}));
+  const len=R*clamp(item.r/T.stats.rmax,.3,1), [ax,ay]=P(item.th,len);
+  s.append(sv('line',{x1:ox,y1:oy,x2:ax,y2:ay,style:`stroke:${color};stroke-width:2.2;stroke-linecap:round`}));
+  s.append(sv('circle',{cx:ax,cy:ay,r:3.6,style:`fill:${color}`}));
+  return s;
+}
+
+const CARD = {
+  node: $('#card'), owner:null, item:null, pinned:false,
+  build(item){
+    const n=this.node, T=item.topic; n.textContent='';
+    const isP = item.kind==='pseudo';
+    const top=el('div','top');
+    const eyebrowText = isP ? `Hypothesis · ${item.model.name} · ${item.j+1} of 50`
+      : item.kind==='focal' ? 'Focal paper · shown to the model'
+      : item.kind==='comp' ? 'Comparator paper · held out, never shown to the model'
+      : item.kind==='ref' ? `Reference paper · one of the 200 that define the ${T.k} directions` : 'Human paper';
+    top.append(el('div','eyebrow'+(isP?' p':''), eyebrowText));
+    const close=el('button','close','close ×'); close.type='button'; close.addEventListener('click',()=>this.hide(true)); top.append(close);
+    n.append(top, el('h4',null,item.title));
+    if (item.abstract) n.append(el('p','abs',item.abstract));
+    if (isP || item.kind==='comp'){
+      const color = isP ? 'var(--pseudo)' : 'var(--ink)';
+      const sc=el('div','scores');
+      const rows=[['dtc','Distance to topic centroid','farther than'],['dns','Distance to nearest human paper','farther than'],['ons','Orthogonal novelty score','more orthogonal than']];
+      for (const [key,lab,verb] of rows){
+        const pct=Math.round(rankIn(T.sorted[key], item[key])*100);
+        const row=el('div','srow'), l=el('div','lab');
+        l.append(el('b',null,item[key].toFixed(key==='ons'?3:2)), document.createTextNode(lab));
+        l.append(el('span',null,`${verb} ${pct}% of comparators`));
+        row.append(l, histSvg(T,key,item[key],color)); sc.append(row);
+      }
+      n.append(sc);
+      const dr=el('div','dirrow'); dr.append(dirGlyph(T,item,color));
+      const deg=x=>Math.round(x*180/Math.PI);
+      dr.append(el('p',null,`Points ${deg(item.th)}° off the established directions. The grey wedge is the middle half of comparator papers: ${deg(T.stats.th25)}°–${deg(T.stats.th75)}°.`));
+      n.append(dr);
+      const nnH = T.humans[item.nn];
+      if (nnH){ const nn=el('div','nn'); nn.append(document.createTextNode('Nearest human paper: ')); nn.append(el('i',null,nnH.title)); n.append(nn); }
+    }
+    const foot=el('div','foot'); foot.append(el('span',null,`${T.field} · ${T.name}`), el('span',null,this.pinned?'Esc to close':'Click to pin')); n.append(foot);
+  },
+  show(item, owner, cx, cy, pin){
+    if (this.pinned && !pin) return;
+    this.owner=owner; this.item=item; this.pinned=!!pin;
+    this.node.classList.toggle('pinned', this.pinned);
+    this.build(item); this.node.hidden=false;
+    const docked = window.innerWidth < 700;
+    this.node.classList.toggle('docked', docked);
+    if (!docked){
+      const w=this.node.offsetWidth, h=this.node.offsetHeight;
+      let x=cx+18, y=cy-24;
+      if (x+w > window.innerWidth-12) x=cx-w-18;
+      x=clamp(x,12,window.innerWidth-w-12); y=clamp(y,12+52,window.innerHeight-h-12);
+      this.node.style.left=x+'px'; this.node.style.top=y+'px';
+    }
+  },
+  hide(force){
+    if (this.pinned && !force) return;
+    const o=this.owner; this.node.hidden=true; this.pinned=false; this.item=null; this.owner=null;
+    VIEWS.forEach(v=>{if(v.pin){v.pin=null;v.draw();}});
+    if (o) o.draw();
+  }
+};
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') CARD.hide(true); });
+window.addEventListener('scroll', ()=>{ if(!CARD.pinned && !CARD.node.hidden) CARD.hide(); }, {passive:true});
+
+const TIP = {
+  node: $('#tip'),
+  show(lines, cx, cy){
+    const n=this.node; n.textContent='';
+    n.append(el('b',null,lines[0])); for (const l of lines.slice(1)) n.append(el('span',null,l));
+    n.hidden=false; const w=n.offsetWidth,h=n.offsetHeight;
+    let x=cx+14, y=cy-h-10; if (x+w>window.innerWidth-8) x=cx-w-14; if (y<60) y=cy+16;
+    n.style.left=x+'px'; n.style.top=y+'px';
+  },
+  hide(){ this.node.hidden=true; }
+};
+
+/* ---------------- map view (canvas) ---------------- */
+const VIEWS = [];
+class MapView {
+  constructor(box, o){
+    this.box=box; this.o=Object.assign({mini:false,inset:null,leader:true},o||{});
+    this.cv=document.createElement('canvas'); box.append(this.cv); this.ctx=this.cv.getContext('2d');
+    this.s={topic:null,model:null,L:{contours:1,humans:1,focal:1,pseudo:1,comp:0,ref:0},dim:0,example:null,win:false};
+    this.plane=0; this.grow=1; this.hover=null; this.pin=null; this.highlight=null; this.pts=[]; this.del=null;
+    new ResizeObserver(()=>this.resize()).observe(box);
+    this.cv.addEventListener('pointermove', e=>this.onMove(e));
+    this.cv.addEventListener('pointerleave', ()=>{ if(this.hover){this.hover=null;this.draw();} if(CARD.owner===this) CARD.hide(); });
+    this.cv.addEventListener('click', e=>this.onClick(e));
+    VIEWS.push(this);
+  }
+  resize(){
+    const r=this.box.getBoundingClientRect(); this.W=r.width; this.H=r.height; if(!this.W||!this.H) return;
+    const d=window.devicePixelRatio||1; this.cv.width=Math.round(this.W*d); this.cv.height=Math.round(this.H*d);
+    this.cv.style.width=this.W+'px'; this.cv.style.height=this.H+'px'; this.ctx.setTransform(d,0,0,d,0,0); this.draw();
+  }
+  frame(){
+    const i=this.o.inset?this.o.inset(this):{l:0,t:0,r:0,b:0}, pad=this.o.mini?6:22;
+    const ax=i.l+pad, ay=i.t+pad, aw=Math.max(60,this.W-i.l-i.r-2*pad), ah=Math.max(60,this.H-i.t-i.b-2*pad);
+    const k=Math.min(aw,ah)/DOM_N;
+    return {k, ox:ax+(aw-k*DOM_N)/2, oy:ay+(ah-k*DOM_N)/2, ax, ay, aw, ah};
+  }
+  planeFrame(F){
+    const S=Math.min(F.aw-70, F.ah-70); return {S, px:F.ax+(F.aw-S)/2+20, py:F.ay+(F.ah-S)/2+S-10};
+  }
+  animate(prop, target, dur){
+    if (reduceMotion){ this[prop]=target; this.draw(); return; }
+    const from=this[prop], t0=performance.now(); cancelAnimationFrame(this['raf_'+prop]);
+    const tick=now=>{ const u=clamp((now-t0)/dur,0,1); this[prop]=from+(target-from)*ease(u); this.draw(); if(u<1) this['raf_'+prop]=requestAnimationFrame(tick); };
+    this['raf_'+prop]=requestAnimationFrame(tick);
+  }
+  draw(){
+    const ctx=this.ctx, W=this.W, H=this.H, T=this.s.topic; if(!W||!H) return;
+    ctx.clearRect(0,0,W,H); ctx.fillStyle=C.ground; ctx.fillRect(0,0,W,H);
+    this.pts=[]; this.del=null;
+    if (!T) return;
+    const F=this.frame(), PF=this.planeFrame(F), pl=this.plane, mapA=1-pl, mini=this.o.mini;
+    const PS=this.s.model && this.s.L.pseudo ? getPseudo(T,this.s.model) : null;
+    const scr=p=>[F.ox+F.k*p.nx, F.oy+F.k*p.ny];
+    const rmax=T.stats.rmax;
+    const pscr=p=>[PF.px+p.par/rmax*PF.S, PF.py-p.perp/rmax*PF.S];
+    const pos=p=>{ if(pl<=0) return scr(p); if(pl>=1) return pscr(p); const a=scr(p),b=pscr(p),t=ease(pl); return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]; };
+
+    if (mapA>.01 && this.s.L.contours){
+      ctx.save(); ctx.globalAlpha=mapA*(1-this.s.dim*.45); ctx.translate(F.ox,F.oy); ctx.scale(F.k,F.k);
+      const path=d3.geoPath(null,ctx);
+      T.contours.forEach((c,i)=>{ ctx.beginPath(); path(c); ctx.fillStyle=C.terrainFill; ctx.fill();
+        const idx=(i%4===3); ctx.lineWidth=(idx?(mini?.9:1.2):(mini?.5:.7))/F.k; ctx.strokeStyle=idx?C.terrainStrong:C.terrain; ctx.stroke(); });
+      ctx.restore();
+    }
+    if (mapA>.01 && this.s.L.humans){
+      ctx.save(); ctx.globalAlpha=mapA*(.78-this.s.dim*.5); ctx.fillStyle=C.human; ctx.beginPath();
+      const rr=mini?.9:1.5;
+      for (const h of T.grey){ const [x,y]=scr(h); ctx.moveTo(x+rr,y); ctx.arc(x,y,rr,0,Math.PI*2); }
+      ctx.fill(); ctx.restore();
+    }
+    if (pl>.01) this.drawPlaneGrid(T,PF,rmax,pl,PS);
+    if (this.s.L.ref && mapA>.01){
+      ctx.save(); ctx.globalAlpha=mapA; ctx.strokeStyle=C.ink; ctx.fillStyle=C.ground; ctx.lineWidth=1.2;
+      for (const h of T.refs){ const [x,y]=scr(h); ctx.fillRect(x-3,y-3,6,6); ctx.strokeRect(x-3,y-3,6,6); this.pts.push({item:h,x,y}); }
+      ctx.restore();
+    }
+    if (this.s.L.comp){
+      ctx.save(); ctx.fillStyle=pl<.5?C.ink2:C.ink3; ctx.globalAlpha=pl<.5?.85:.55*clamp((pl-.5)*2,0,1)+.15;
+      ctx.beginPath();
+      for (const h of T.comps){ const [x,y]=pos(h); ctx.moveTo(x+1.9,y); ctx.arc(x,y,1.9,0,Math.PI*2); if (pl<.05||pl>.95) this.pts.push({item:h,x,y}); }
+      ctx.fill(); ctx.restore();
+    }
+    if (this.s.L.focal && mapA>.01){
+      ctx.save(); ctx.globalAlpha=mapA; ctx.strokeStyle=C.ink; ctx.lineWidth=mini?1:1.4;
+      const rr=mini?3:4.6, a=mini?1.6:2.4, b=mini?5:8;
+      for (const f of T.focal){ const [x,y]=scr(f); ctx.beginPath(); ctx.arc(x,y,rr,0,Math.PI*2);
+        ctx.moveTo(x,y-a-rr+1); ctx.lineTo(x,y-b-rr+2); ctx.moveTo(x,y+a+rr-1); ctx.lineTo(x,y+b+rr-2); ctx.moveTo(x-a-rr+1,y); ctx.lineTo(x-b-rr+2,y); ctx.moveTo(x+a+rr-1,y); ctx.lineTo(x+b+rr-2,y); ctx.stroke();
+        if (!mini) this.pts.push({item:f,x,y}); }
+      ctx.restore();
+    }
+    if (this.s.example && PS && mapA>.5){
+      const e=this.s.example, [ex,ey]=scr(e), [cx,cy]=scr(T.hc), nnH=T.humans[e.nn], [nx,ny]=scr(nnH);
+      ctx.save(); ctx.strokeStyle=C.ink; ctx.lineWidth=1.3; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(cx,cy); ctx.stroke();
+      ctx.setLineDash([]); ctx.strokeStyle=C.pseudoInk; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(nx,ny); ctx.stroke();
+      ctx.fillStyle=C.ground; ctx.strokeStyle=C.ink; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(cx,cy,7,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx-7,cy); ctx.lineTo(cx+7,cy); ctx.moveTo(cx,cy-7); ctx.lineTo(cx,cy+7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(nx,ny,4.5,0,Math.PI*2); ctx.stroke();
+      ctx.font='600 11.5px "IBM Plex Sans", Arial, sans-serif'; ctx.fillStyle=C.ink; ctx.textAlign='left'; ctx.textBaseline='middle';
+      this.label(ctx,'topic centroid',cx+11,cy+1); this.label(ctx,'nearest human paper',nx+8,ny-10);
+      ctx.restore();
+    }
+    if (PS){
+      const g=ease(this.grow), [fx,fy]=scr(T.fc);
+      ctx.save(); ctx.fillStyle=C.pseudo; ctx.strokeStyle=C.ground; ctx.lineWidth=mini?1:1.5;
+      const rr=mini?2.6:(pl>.5?4.2:3.9);
+      for (const p of PS.items){
+        let [x,y]=pos(p); if (g<1){ x=fx+(x-fx)*g; y=fy+(y-fy)*g; }
+        ctx.beginPath(); ctx.arc(x,y,rr,0,Math.PI*2); ctx.fill(); ctx.stroke(); this.pts.push({item:p,x,y});
+      }
+      ctx.restore();
+    }
+    const hl=this.pin||this.hover||(this.highlight?{item:this.highlight}:null);
+    if (hl && hl.item.topic===T){
+      const it=hl.item, [x,y]=pos(it);
+      ctx.save();
+      if (this.o.leader && pl<.5 && it.nn!=null && T.humans[it.nn]){
+        const [nx,ny]=scr(T.humans[it.nn]); ctx.strokeStyle=C.ink2; ctx.setLineDash([3,3]); ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(nx,ny); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle=C.ink; ctx.beginPath(); ctx.arc(nx,ny,4,0,Math.PI*2); ctx.stroke();
+      }
+      ctx.strokeStyle=C.ink; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(x,y,mini?6:9,0,Math.PI*2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  label(ctx,t,x,y){ ctx.lineWidth=4; ctx.strokeStyle=C.ground; ctx.lineJoin='round'; ctx.strokeText(t,x,y); ctx.fillText(t,x,y); }
+  drawPlaneGrid(T,PF,rmax,pl,PS){
+    const ctx=this.ctx, {S,px,py}=PF; ctx.save(); ctx.globalAlpha=clamp((pl-.35)/.65,0,1);
+    ctx.strokeStyle=C.rule; ctx.lineWidth=1; ctx.fillStyle=C.ink3;
+    ctx.font='400 11px "IBM Plex Mono", ui-monospace, monospace'; ctx.textBaseline='middle';
+    const step = rmax>16?5:(rmax>9?3:2);
+    for (let r=step;r<rmax;r+=step){ const rad=r/rmax*S; ctx.beginPath(); ctx.arc(px,py,rad,-Math.PI/2,0); ctx.stroke(); ctx.textAlign='center'; ctx.fillText(String(r),px+rad,py+12); }
+    for (const o of [.1,.25,.5]){ const th=Math.asin(Math.sqrt(o)); ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px+Math.cos(th)*S,py-Math.sin(th)*S); ctx.stroke(); ctx.textAlign='left'; ctx.fillText(`ONS ${o}`, px+Math.cos(th)*S+6, py-Math.sin(th)*S); }
+    ctx.strokeStyle=C.ink2; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px+S+8,py); ctx.moveTo(px,py); ctx.lineTo(px,py-S-8); ctx.stroke();
+    ctx.font='600 11.5px "IBM Plex Sans", Arial, sans-serif'; ctx.fillStyle=C.ink2;
+    ctx.textAlign='right'; ctx.fillText(`inside the ${T.k} reference directions →`, px+S, py+28);
+    ctx.save(); ctx.translate(px-14,py-S); ctx.rotate(-Math.PI/2); ctx.textAlign='right'; ctx.fillText('outside them →',0,0); ctx.restore();
+    ctx.textAlign='left'; ctx.font='400 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle=C.ink3; ctx.fillText('reference centre', px+4, py+28);
+    if (this.s.win && PS){
+      const medP=d3.median(PS.items,d=>d.th), medC=T.stats.thMed;
+      const ray=(th,col,dash,lab,dy)=>{ ctx.strokeStyle=col; ctx.lineWidth=2; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px+Math.cos(th)*S*1.02,py-Math.sin(th)*S*1.02); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font='600 11.5px "IBM Plex Sans", Arial, sans-serif'; ctx.fillStyle=col; ctx.textAlign='left'; this.label(ctx,lab,px+Math.cos(th)*S*.62+6,py-Math.sin(th)*S*.62+dy); };
+      ray(medC, C.ink, [6,4], `median comparator · ONS ${Math.pow(Math.sin(medC),2).toFixed(3)}`, -14);
+      ray(medP, C.pseudoInk, [], `median hypothesis · ONS ${Math.pow(Math.sin(medP),2).toFixed(3)}`, 14);
+      ctx.font='600 34px "IBM Plex Sans", Arial, sans-serif'; ctx.fillStyle=C.ink; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+      ctx.fillText(PS.win.ons.toFixed(2), px+S*.55, py-S*.86);
+      ctx.font='400 12px "IBM Plex Sans", Arial, sans-serif'; ctx.fillStyle=C.ink2; ctx.fillText('ONS win rate on this topic', px+S*.55, py-S*.86+18);
+    }
+    ctx.restore();
+  }
+  find(mx,my){
+    if (!this.pts.length) return null;
+    if (!this.del) this.del=d3.Delaunay.from(this.pts,p=>p.x,p=>p.y);
+    const p=this.pts[this.del.find(mx,my)];
+    return p && Math.hypot(p.x-mx,p.y-my) <= (this.o.mini?14:20) ? p : null;
+  }
+  onMove(e){
+    const r=this.cv.getBoundingClientRect(), hit=this.find(e.clientX-r.left, e.clientY-r.top);
+    if ((hit&&hit.item)!==(this.hover&&this.hover.item)){ this.hover=hit; this.draw(); }
+    this.cv.style.cursor=hit?'pointer':'default';
+    if (hit) CARD.show(hit.item,this,e.clientX,e.clientY,false); else if (CARD.owner===this) CARD.hide();
+  }
+  onClick(e){
+    const r=this.cv.getBoundingClientRect(), hit=this.find(e.clientX-r.left, e.clientY-r.top);
+    if (hit){ VIEWS.forEach(v=>{ if(v!==this && v.pin){v.pin=null;v.draw();} }); this.pin=hit; CARD.pinned=false; CARD.show(hit.item,this,e.clientX,e.clientY,true); this.draw(); }
+    else if (CARD.pinned){ CARD.hide(true); }
+  }
+}
+
+/* ---------------- shared helpers ---------------- */
+function divBar(v){
+  const track=el('span','dbar'), fill=el('i', v<.5?'lo':'hi');
+  fill.style.left=(Math.min(v,.5)*100)+'%'; fill.style.width=(Math.abs(v-.5)*100)+'%';
+  track.append(fill); return track;
+}
+function fillTopicSelect(sel, index, value){
+  sel.textContent='';
+  index.forEach(t=>{ const o=document.createElement('option'); o.value=t.id; o.textContent=topicLabel(t); sel.append(o); });
+  sel.value=value;
+}
+function fillModelSelect(sel, value){
+  sel.textContent='';
+  MODELS.forEach(m=>{ const o=document.createElement('option'); o.value=m.key; o.textContent=m.name; sel.append(o); });
+  sel.value=value;
+}
+function whileLoading(node, id, then){
+  node.classList.add('is-loading');
+  return loadTopic(id).then(T=>{ node.classList.remove('is-loading'); then(T); })
+    .catch(err=>{ node.classList.remove('is-loading'); console.error(err); });
+}
+
+/* ---------------- hero ---------------- */
+const state = {topic:null, model:MODELS[0]};
+const hero = new MapView($('#heroBox'), {inset: v => {
+  if (window.innerWidth <= 860) return {l:0,t:0,r:0,b:0};
+  const c=$('#cartouche').getBoundingClientRect(), b=v.box.getBoundingClientRect();
+  return {l:c.right-b.left+24, t:30, r:0, b:20};
+}});
+const chips = $('#modelChips');
+MODELS.forEach((m,i)=>{ const b=document.createElement('button'); b.type='button'; b.className='chip'; b.setAttribute('role','radio'); b.textContent=m.name;
+  b.addEventListener('click', ()=>{ state.model=m; CARD.hide(true); refreshHero(); });
+  b.addEventListener('keydown', e=>{ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ e.preventDefault(); const n=(i+(e.key==='ArrowRight'?1:-1)+MODELS.length)%MODELS.length; state.model=MODELS[n]; refreshHero(); chips.children[n].focus(); } });
+  chips.append(b); });
+
+function refreshHero(){
+  [...chips.children].forEach((b,i)=>{ const on=MODELS[i]===state.model; b.setAttribute('aria-checked',on); b.tabIndex=on?0:-1; });
+  const T=state.topic; if (!T) return;
+  hero.s.topic=T; hero.s.model=state.model; hero.pin=null; hero.highlight=null; hero.draw();
+  const PS=getPseudo(T,state.model);
+  $('#lgHumans').textContent = `Human papers · ${fmtInt(T.grey.length)} of ${fmtInt(T.n)} shown`;
+  $('#lgPseudo').textContent = `Hypotheses written by ${state.model.name} (50)`;
+  const ro=$('#heroReadout'); ro.textContent='';
+  ro.append(el('div','k',`Win rate of ${state.model.name} against ${fmtInt(T.comps.length)} comparator papers on this topic`));
+  for (const [lab,key] of [['Nearest paper · DNS','dns'],['Topic centroid · DTC','dtc'],['Direction · ONS','ons']]){
+    const v=PS.win[key], row=el('div','wr');
+    row.setAttribute('aria-label',`${lab}: win rate ${v.toFixed(2)}`);
+    row.append(el('span','wl',lab), divBar(v), el('span','wv',v.toFixed(2)));
+    ro.append(row);
+  }
+  const sc=el('div','wscale'), ax=el('span','ax');
+  ax.append(el('span',null,'← lower'), el('span',null,'0.5'), el('span',null,'higher →'));
+  sc.append(el('span'), ax, el('span')); ro.append(sc);
+  renderTable();
+}
+
+let sortKey='j', sortDir=1;
+function renderTable(){
+  const T=state.topic; if(!T) return;
+  const PS=getPseudo(T,state.model), tb=$('#pseudoTable tbody'); tb.textContent='';
+  $('#tableSummary').textContent = `Show the 50 hypotheses from ${state.model.name} as a table`;
+  const rows=[...PS.items].sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (typeof x==='string'?x.localeCompare(y):x-y)*sortDir;});
+  for (const p of rows){
+    const tr=document.createElement('tr'); tr.tabIndex=0;
+    tr.append(el('td','n',String(p.j+1)), el('td',null,p.title));
+    for (const key of ['dtc','dns','ons']){
+      const td=el('td','sc'), cell=el('div','scell'), pct=rankIn(T.sorted[key],p[key]);
+      cell.append(el('span','v',p[key].toFixed(key==='ons'?3:2)), divBar(pct));
+      td.title=`Higher than ${Math.round(pct*100)}% of comparator papers`;
+      td.append(cell); tr.append(td);
+    }
+    tr.addEventListener('mouseenter',()=>{ hero.highlight=p; hero.draw(); });
+    tr.addEventListener('mouseleave',()=>{ hero.highlight=null; hero.draw(); });
+    tr.addEventListener('focus',()=>{ hero.highlight=p; hero.draw(); });
+    const pinIt=()=>{ hero.draw(); const pt=hero.pts.find(q=>q.item===p); const r=hero.cv.getBoundingClientRect(); hero.pin=pt||null; CARD.pinned=false; CARD.show(p,hero,r.left+(pt?pt.x:r.width/2),r.top+(pt?pt.y:r.height/2),true); hero.draw(); };
+    tr.addEventListener('click',pinIt); tr.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pinIt(); } });
+    tb.append(tr);
+  }
+  document.querySelectorAll('#pseudoTable th button').forEach(b=>{ b.setAttribute('aria-sort', b.dataset.k===sortKey ? (sortDir>0?'ascending':'descending') : 'none'); });
+}
+document.querySelectorAll('#pseudoTable th button').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.k; if(sortKey===k) sortDir*=-1; else {sortKey=k; sortDir=(k==='j'||k==='title')?1:-1;} renderTable(); }));
+
+/* ---------------- method (scrollytelling) ---------------- */
+const method = new MapView($('#methodBox'), {});
+const mState = {topic:null, model:MODELS[0], example:null};
+const pctOf = (T,key,v)=>Math.round(rankIn(T.sorted[key],v)*100);
+function pickExample(){
+  const T=mState.topic, PS=getPseudo(T,mState.model);
+  mState.example = PS.items.reduce((best,p)=>{ const s=rankIn(T.sorted.dns,p.dns)-rankIn(T.sorted.ons,p.ons); return (!best||s>best.s)?{p,s}:best; }, null).p;
+}
+const STEPS = [
+  {L:{contours:1,humans:1,focal:0,pseudo:0,comp:0,ref:0}, dim:0, plane:0,
+   cap:(T)=>[['b',`${fmtInt(T.n)} human papers`],['t',` in ${T.name}; ${fmtInt(T.grey.length)} drawn here. Contour lines trace where papers are dense.`]]},
+  {L:{contours:1,humans:1,focal:1,pseudo:0,comp:0,ref:0}, dim:.35, plane:0,
+   cap:()=>[['b','20 focal papers'],['t',' (crosshairs), drawn at random from the whole topic. Hover one to read it.']]},
+  {L:{contours:1,humans:1,focal:1,pseudo:1,comp:0,ref:0}, dim:.45, plane:0, grow:true,
+   cap:(T,m)=>[['b',`50 hypotheses from ${m.name}`],['t',', embedded in the same space as the human papers. Hover one to read it.']]},
+  {L:{contours:1,humans:1,focal:0,pseudo:1,comp:1,ref:1}, dim:.65, plane:0,
+   cap:(T)=>[['t','Dark dots: the '],['b',`${fmtInt(T.comps.length)} comparator papers`],['t','. Squares: the '],['b','200 reference papers'],['t','. Both are random draws that exclude the focal papers.']]},
+  {L:{contours:1,humans:1,focal:0,pseudo:1,comp:0,ref:0}, dim:.55, plane:0, example:true,
+   cap:(T,m,e)=>[['t','Example hypothesis: '],['b',`DNS ${e.dns.toFixed(2)}`],['t',` (farther than ${pctOf(T,'dns',e.dns)}% of comparators) and `],['b',`DTC ${e.dtc.toFixed(2)}`],['t',` (${pctOf(T,'dtc',e.dtc)}%).`]]},
+  {L:{contours:1,humans:1,focal:0,pseudo:1,comp:1,ref:0}, dim:.55, plane:1,
+   cap:(T,m,e)=>[['t','Same papers, new coordinates. Grey: comparators. Orange: hypotheses. The angle off the horizontal axis sets ONS. The same example: '],['b',`ONS ${e.ons.toFixed(3)}`],['t',`, more orthogonal than ${pctOf(T,'ons',e.ons)}% of comparators.`]]},
+  {L:{contours:1,humans:1,focal:0,pseudo:1,comp:1,ref:0}, dim:.55, plane:1, win:true,
+   cap:(T,m)=>{ const w=getPseudo(T,m).win; return [['t',`On this topic, a random ${m.name} hypothesis has higher ONS than a random comparator `],['b',`${Math.round(w.ons*100)}% of the time`],['t',`; on DNS, ${Math.round(w.dns*100)}%; on DTC, ${Math.round(w.dtc*100)}%.`]]; }},
+];
+let curStep=-1;
+function applyStep(i, force){
+  if (i===curStep && !force) return; const prev=curStep; curStep=i; const s=STEPS[i];
+  document.querySelectorAll('.step').forEach(li=>li.classList.toggle('is-active', +li.dataset.step===i));
+  const T=mState.topic; if (!T) return;
+  method.s.topic=T; method.s.L=Object.assign({},s.L); method.s.dim=s.dim; method.s.example=s.example?mState.example:null; method.s.win=!!s.win;
+  method.s.model = s.L.pseudo ? mState.model : null;
+  if (s.grow && prev<i && prev<2 && !force){ method.grow=0; method.animate('grow',1,900); }
+  else if (!s.grow || prev>i || force) method.grow=1;
+  if (method.plane!==s.plane) method.animate('plane', s.plane, 1000); else method.draw();
+  const cap=$('#methodCap'); cap.textContent='';
+  for (const [t,txt] of s.cap(T, mState.model, mState.example)) cap.append(t==='b'?el('b',null,txt):document.createTextNode(txt));
+}
+const io = new IntersectionObserver(entries=>{ for (const e of entries) if (e.isIntersecting) applyStep(+e.target.dataset.step); }, {rootMargin:'-45% 0px -45% 0px'});
+document.querySelectorAll('.step').forEach(li=>io.observe(li));
+
+/* ---------------- findings ---------------- */
+let FIND = null, metric = 'ons';
+function divColor(v){
+  const t=clamp(Math.abs(v-.5)/.3,0,1), pole=v<.5?C.neg:C.pos;
+  return d3.interpolateRgb(C.mid, pole)(Math.pow(t,.85));
+}
+function textOn(bg){ const c=d3.rgb(bg); const L=(.2126*c.r+.7152*c.g+.0722*c.b)/255; return L<.55?'#ffffff':'#14212A'; }
+function renderHeat(){
+  if (!FIND) return;
+  const F2=FIND.fig2, host=$('#heat'); host.textContent='';
+  host.append(el('div','h',''));
+  F2.fields.forEach((f,i)=>{ const h=el('div','h',f); h.append(el('small',null,`${fmtInt(F2.n_topics[i])} topics`)); host.append(h); });
+  host.append(el('div','gap')); host.append(el('div','h pool','Pooled'));
+  F2.models.forEach((key,mi)=>{
+    const name=MODEL_BY_KEY[key].name; host.append(el('div','rl',name));
+    const cell=(d,label)=>{ const [p,lo,hi]=d, b=el('button','cell',p.toFixed(2)); b.type='button'; const bg=divColor(p); b.style.background=bg; b.style.color=textOn(bg);
+      b.setAttribute('aria-label',`${name}, ${label}: ${METRIC_LABEL[metric]} win rate ${p.toFixed(2)}, 95% CI ${lo.toFixed(2)} to ${hi.toFixed(2)}`);
+      const show=e=>{ const r=b.getBoundingClientRect(); TIP.show([p.toFixed(3), `${name} · ${label}`, `95% CI ${lo.toFixed(3)}–${hi.toFixed(3)} · ${METRIC_LABEL[metric]} win rate`], e&&e.clientX?e.clientX:r.right, e&&e.clientY?e.clientY:r.top); };
+      b.addEventListener('pointermove',show); b.addEventListener('focus',()=>show()); b.addEventListener('pointerleave',()=>TIP.hide()); b.addEventListener('blur',()=>TIP.hide());
+      return b; };
+    F2.cells[metric][mi].forEach((d,fi)=>host.append(cell(d,F2.fields[fi]))); host.append(el('div','gap')); host.append(cell(F2.pooled[metric][mi],'pooled over fields'));
+  });
+}
+const TWO = [{name:'Gemini-3.1-Flash-Lite', shape:'circle', color:'--s1'},{name:'GPT-5.4-Nano', shape:'square', color:'--s3'}];
+let DOMAIN = [.2,.9];
+function dotChart(host, rows, est, opts){
+  opts=opts||{}; host.textContent='';
+  const W=Math.max(260, host.clientWidth||520), rowH=opts.compact?28:36, m={t:opts.title?30:16,r:12,b:30,l:opts.compact?52:100};
+  const H=m.t+rows.length*rowH+m.b;
+  const svg=d3.select(host).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('width','100%').attr('height',H).attr('role','img').attr('aria-label',(opts.title?opts.title+': ':'')+`${METRIC_LABEL[metric]} win rate by condition`);
+  const x=d3.scaleLinear().domain(DOMAIN).range([m.l,W-m.r]);
+  if (opts.title) svg.append('text').attr('x',0).attr('y',13).attr('font-size',13).attr('font-weight',600).style('fill','var(--ink)').text(opts.title);
+  const all=d3.range(Math.round(DOMAIN[0]*10),Math.round(DOMAIN[1]*10)+1).map(v=>v/10);
+  const ticks=W<360?all.filter((v,i)=>i%2===0||Math.abs(v-.5)<1e-9):all;
+  svg.append('g').selectAll('line').data(all).join('line').attr('x1',d=>x(d)).attr('x2',d=>x(d)).attr('y1',m.t-6).attr('y2',H-m.b).style('stroke','var(--rule-2)');
+  svg.append('line').attr('x1',x(.5)).attr('x2',x(.5)).attr('y1',m.t-8).attr('y2',H-m.b).style('stroke','var(--ink-3)').attr('stroke-dasharray','4 3').attr('stroke-width',1.2);
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('x',d=>x(d)).attr('y',H-m.b+18).attr('text-anchor','middle').attr('font-size',11).style('fill','var(--ink-3)').style('font-family','var(--f-mono)').text(d=>d.toFixed(1));
+  svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',H-m.b).attr('y2',H-m.b).style('stroke','var(--rule)');
+  rows.forEach((lab,ri)=>{
+    const yc=m.t+ri*rowH+rowH/2;
+    svg.append('text').attr('x',m.l-10).attr('y',yc+4).attr('text-anchor','end').attr('font-size',12).style('fill','var(--ink-2)').text(lab);
+    TWO.forEach((s,si)=>{
+      const [p,lo,hi]=est[metric][si][ri], y=yc+(si?6:-6), col=`var(${s.color})`;
+      const g=svg.append('g').attr('tabindex',0).attr('aria-label',`${s.name}, ${lab}: ${p.toFixed(2)}, 95% CI ${lo.toFixed(2)} to ${hi.toFixed(2)}`).style('cursor','default');
+      g.append('line').attr('x1',x(lo)).attr('x2',x(hi)).attr('y1',y).attr('y2',y).style('stroke',col).attr('stroke-width',2).attr('stroke-linecap','round').style('opacity',.55);
+      if (s.shape==='circle') g.append('circle').attr('cx',x(p)).attr('cy',y).attr('r',4.6).style('fill',col).style('stroke','var(--ground)').attr('stroke-width',1.5);
+      else g.append('rect').attr('x',x(p)-4.3).attr('y',y-4.3).attr('width',8.6).attr('height',8.6).style('fill',col).style('stroke','var(--ground)').attr('stroke-width',1.5);
+      g.append('rect').attr('x',x(lo)-8).attr('y',y-9).attr('width',Math.max(24,x(hi)-x(lo)+16)).attr('height',18).style('fill','transparent');
+      const show=(e)=>{ const r=g.node().getBoundingClientRect(); TIP.show([p.toFixed(3), `${s.name} · ${lab}`, `95% CI ${lo.toFixed(3)}–${hi.toFixed(3)} · ${METRIC_LABEL[metric]}`], e&&e.clientX?e.clientX:r.right, e&&e.clientY?e.clientY:r.top); };
+      g.on('pointermove',show).on('pointerleave',()=>TIP.hide()).on('focus',()=>show()).on('blur',()=>TIP.hide());
+    });
+  });
+}
+function seriesKey(){
+  const k=el('div','serieskey');
+  TWO.forEach(s=>{ const sp=el('span'); const svg=sv('svg',{width:12,height:12,'aria-hidden':'true'});
+    svg.append(s.shape==='circle'?sv('circle',{cx:6,cy:6,r:4.6,style:`fill:var(${s.color})`}):sv('rect',{x:1.7,y:1.7,width:8.6,height:8.6,style:`fill:var(${s.color})`}));
+    sp.append(svg, document.createTextNode(s.name)); k.append(sp); });
+  return k;
+}
+function renderCharts(){
+  if (!FIND) return;
+  for (const [id,F] of [['#chart3',FIND.fig3],['#chart4',FIND.fig4],['#chart5',FIND.fig5]]){ const host=$(id); dotChart(host,F.rows,F.est); host.prepend(seriesKey()); }
+  const g=$('#chart6'); g.textContent='';
+  FIND.fig6.panels.forEach(p=>{ const d=el('div','chart'); g.append(d); dotChart(d,FIND.fig6.rows,p.est,{compact:true,title:p.title}); });
+  g.parentElement.querySelectorAll('.serieskey').forEach(n=>n.remove()); g.parentElement.prepend(seriesKey());
+}
+function setDomain(){
+  let lo=1, hi=0;
+  const scan=est=>{ for (const k in est) for (const s of est[k]) for (const [,a,b] of s){ lo=Math.min(lo,a); hi=Math.max(hi,b); } };
+  [FIND.fig3,FIND.fig4,FIND.fig5].forEach(F=>scan(F.est)); FIND.fig6.panels.forEach(p=>scan(p.est));
+  DOMAIN=[Math.min(.4,Math.floor((lo-.01)*10)/10), Math.max(.6,Math.ceil((hi+.01)*10)/10)];
+}
+
+/* one topic, eight models */
+const minis = [];
+MODELS.forEach(m=>{
+  const fig=el('figure','mini'), box=el('div','mapbox'); box.setAttribute('role','img'); box.setAttribute('aria-label',`Hypotheses from ${m.name} on the selected topic`);
+  const cap=el('figcaption'); fig.append(box,cap); $('#multiples').append(fig);
+  const v=new MapView(box,{mini:true,leader:false}); v.s.model=m; minis.push({v,cap,m});
+});
+let multTopic=null;
+function renderMinis(){
+  const T=multTopic; if(!T) return;
+  minis.forEach(({v,cap,m})=>{ v.s.topic=T; v.s.model=m; v.pin=null; v.draw(); const PS=getPseudo(T,m); cap.textContent='';
+    cap.append(el('span',null,m.name)); const r=el('span'); r.append(document.createTextNode(METRIC_LABEL[metric]+' win rate ')); r.append(el('b',null,PS.win[metric].toFixed(2))); cap.append(r); });
+}
+
+document.querySelectorAll('#metricSeg button').forEach(b=>b.addEventListener('click',()=>{
+  metric=b.dataset.m; document.querySelectorAll('#metricSeg button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+  renderHeat(); renderCharts(); renderMinis();
+}));
+
+/* ---------------- boot ---------------- */
+function showLoadError(err){
+  console.error(err);
+  const n=$('#heroLoading'); n.hidden=false;
+  n.textContent='Map data could not be loaded. If you opened this file directly, serve the folder instead (python3 -m http.server) and reload.';
+}
+Promise.all([fetchJSON('data/topics.json'), fetchJSON('data/findings.json')]).then(([index, F])=>{
+  FIND=F; setDomain(); renderHeat(); renderCharts();
+  const first = index.some(t=>t.id===DEFAULT_TOPIC) ? DEFAULT_TOPIC : index[0].id;
+  fillTopicSelect($('#topicSel'), index, first);
+  fillTopicSelect($('#mTopic'), index, first);
+  fillTopicSelect($('#multTopic'), index, first);
+  fillModelSelect($('#mModel'), mState.model.key);
+  $('#topicSel').addEventListener('change', e=>{ CARD.hide(true); whileLoading($('#plate'), e.target.value, T=>{ state.topic=T; refreshHero(); }); });
+  $('#mTopic').addEventListener('change', e=>{ CARD.hide(true); whileLoading($('.figframe'), e.target.value, T=>{ mState.topic=T; pickExample(); applyStep(Math.max(curStep,0), true); }); });
+  $('#mModel').addEventListener('change', e=>{ CARD.hide(true); mState.model=MODEL_BY_KEY[e.target.value]; if (mState.topic){ pickExample(); applyStep(Math.max(curStep,0), true); } });
+  $('#multTopic').addEventListener('change', e=>{ CARD.hide(true); whileLoading($('#multiples'), e.target.value, T=>{ multTopic=T; renderMinis(); }); });
+  return loadTopic(first);
+}).then(T=>{
+  $('#heroLoading').hidden=true;
+  state.topic=T; mState.topic=T; multTopic=T;
+  refreshHero(); pickExample(); applyStep(Math.max(curStep,0), true); renderMinis();
+}).catch(showLoadError);
+
+let rT; window.addEventListener('resize',()=>{ clearTimeout(rT); rT=setTimeout(()=>{ renderCharts(); hero.draw(); },120); });
+function retheme(){ readTokens(); VIEWS.forEach(v=>v.draw()); renderHeat(); renderCharts(); }
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(()=>VIEWS.forEach(v=>v.draw()));
+
+$('#copyBib').addEventListener('click', async e=>{
+  const btn=e.currentTarget, txt=$('#bib').textContent;
+  try { await navigator.clipboard.writeText(txt); btn.textContent='Copied'; }
+  catch(err){ const r=document.createRange(); r.selectNodeContents($('#bib')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent='Press Ctrl+C'; }
+  setTimeout(()=>{ btn.textContent='Copy'; },1800);
+});
+})();
+</script>
+</body>
+</html>

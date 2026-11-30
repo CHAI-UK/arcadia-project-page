@@ -1,0 +1,50 @@
+[
+ {
+  "id": "bio",
+  "field": "Biology",
+  "subfield": "Molecular Biology",
+  "name": "Genomics and Phylogenetic Studies",
+  "n": 85467,
+  "topic_id": "https://openalex.org/T10015"
+ },
+ {
+  "id": "chem",
+  "field": "Chemistry",
+  "subfield": "Inorganic Chemistry",
+  "name": "Metal-Organic Frameworks: Synthesis and Applications",
+  "n": 66655,
+  "topic_id": "https://openalex.org/T10096"
+ },
+ {
+  "id": "geo",
+  "field": "Geology",
+  "subfield": "Paleontology",
+  "name": "Subterranean biodiversity and taxonomy",
+  "n": 107829,
+  "topic_id": "https://openalex.org/T11926"
+ },
+ {
+  "id": "mat",
+  "field": "Materials Science",
+  "subfield": "Biomaterials",
+  "name": "Diatoms and Algae Research",
+  "n": 71674,
+  "topic_id": "https://openalex.org/T12012"
+ },
+ {
+  "id": "med",
+  "field": "Medicine",
+  "subfield": "Pediatrics Perinatology and Child Health",
+  "name": "Prenatal Screening and Diagnostics",
+  "n": 150784,
+  "topic_id": "https://openalex.org/T10978"
+ },
+ {
+  "id": "phys",
+  "field": "Physics",
+  "subfield": "Nuclear and High Energy Physics",
+  "name": "Magnetic confinement fusion research",
+  "n": 354751,
+  "topic_id": "https://openalex.org/T10346"
+ }
+]
